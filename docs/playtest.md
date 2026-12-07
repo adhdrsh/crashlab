@@ -6,7 +6,7 @@ Written 5 Nov 2026. Three people, about 20 minutes each. One question decides wh
 
 - **Who:** three people who might plausibly enjoy a racing, tinkering or strategy game, and who have not seen CrashLab. Not people who will be polite for 20 minutes.
 - **Device:** their own. Make sure at least one uses a phone. Training took about 2 minutes on one phone, so note how long it takes on theirs.
-- **Clean start:** a private window, so no saved car or setup is waiting. Link: https://kgadharsh.github.io/crashlab/
+- **Clean start:** a private window, so no saved car or setup is waiting. Link: https://adhdrsh.github.io/crashlab/
 - **Setup:** sit beside them, or share their screen on a call. Record it if they agree. Nothing is sent to us from the game: each player's car and results live only in their own browser, until they press "Copy playtest notes" and paste it into the form.
 
 ## What to say (and nothing more)

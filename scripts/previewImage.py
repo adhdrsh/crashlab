@@ -100,7 +100,7 @@ d.text((ix + isz + 31 * S, iy + 66 * S), 'Racing game', font=font(23, 'medium'),
 lines = ['Build a car, train its brain, and race it', 'on tracks it has never seen.']
 for i, t in enumerate(lines):
     d.text((ix, iy + isz + 40 * S + i * 42 * S), t, font=font(28, 'medium'), fill=(236, 238, 242))
-d.text((ix, Y1 - PAD - 18 * S), 'kgadharsh.github.io/crashlab', font=font(21, 'demi'), fill=(160, 168, 182))
+d.text((ix, Y1 - PAD - 18 * S), 'adhdrsh.github.io/crashlab', font=font(21, 'demi'), fill=(160, 168, 182))
 
 img.resize((1200, 630), Image.LANCZOS).save(OUT, optimize=True)
 print('ok')

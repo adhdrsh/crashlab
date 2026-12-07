@@ -23,7 +23,7 @@ const PAST_DAYS = 3 // finished days listed with their winners
 const DAILY_LIMIT = 3 // ranked entries per player per day. Training cannot be limited (it runs in the browser), so this is what makes retrying for a lucky car cost something
 const BOARD_SIZE = 50
 const MAX_BODY = 60000
-const ORIGINS = ['https://kgadharsh.github.io', 'http://localhost:5173']
+const ORIGINS = ['https://adhdrsh.github.io', 'http://localhost:5173']
 
 const cors = (req: Request): Record<string, string> => {
   const o = req.headers.get('Origin') ?? ''

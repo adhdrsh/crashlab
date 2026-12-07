@@ -2,7 +2,7 @@
 
 You build a car's brain, train it, and race it on tracks you haven't seen.
 
-Play it here: https://kgadharsh.github.io/crashlab/
+Play it here: https://adhdrsh.github.io/crashlab/
 
 It runs in the browser on a laptop or a phone. There's no server. Your car and your results stay in your own browser.
 
