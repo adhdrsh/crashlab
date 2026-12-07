@@ -85,7 +85,15 @@ export const isSecretGp = (gp: GrandPrix) => gp.week !== undefined || gp.day !==
 
 // Track i of a Grand Prix: the fixed race tracks, or the ones a weekly seed makes (made once, then kept)
 const weeklyTracks = new Map<string, Track[]>()
+const mixedTracks = new Map<string, Track[]>()
 export function gpTrack(gp: GrandPrix, i: number): Track {
+  if (gp.mix) {
+    // the fixed race tracks, each on its own road: wet, at night, with ice patches, or plain
+    let made = mixedTracks.get(gp.id)
+    if (!made) mixedTracks.set(gp.id, (made = []))
+    const road = gp.mix[i]
+    return (made[i] ??= road === 'wet' ? raceTrack(i, true) : road === 'dry' ? raceTrack(i) : withConditions(raceTrack(i), road === 'night' ? { night: true } : { ice: true }, 7001 + i))
+  }
   if (!gp.tracks) return raceTrack(i, gp.wet)
   const key = gp.id + ':' + gp.tracks.map((t) => t.seed).join(',')
   let made = weeklyTracks.get(key)
@@ -176,19 +184,29 @@ export const BRONZE_FINISHES = RACE_COUNT - 2
 
 // Each Grand Prix has its own medals and personal best (the first keeps its old save key)
 // A weekly Grand Prix also has its week number and the seed and style of each of its tracks
-export type GrandPrix = { id: string; name: string; wet: boolean; goldTime: number; week?: number; day?: number; tracks?: { seed: number; style: TrackStyle }[]; night?: boolean; ice?: boolean }
+// mix: a road for each track (Grand Prix 3). medals: tracks to finish for each medal, where time does not decide it.
+export type Road = 'dry' | 'wet' | 'night' | 'ice'
+export type GrandPrix = { id: string; name: string; wet: boolean; goldTime: number; week?: number; day?: number; tracks?: { seed: number; style: TrackStyle }[]; night?: boolean; ice?: boolean; mix?: Road[]; medals?: { gold: number; silver: number; bronze: number } }
+// Grand Prix 3 is the hard one (24 Nov 2026): the same eight tracks, one on a dry road, two wet, two at night and three
+// with ice patches, each track on a road the dry-road ladder cars did not finish it on (scripts/mixedCheck.ts). A car built and practised only for dry roads finishes about half of them, and no single build
+// measured so far finishes all eight, so the medals count tracks finished and the build has to be engineered for it
+// (docs/experiments.md). It exists because an untouched default car wins gold in Grand Prix 1 on its first race.
 export const GRAND_PRIXES: GrandPrix[] = [
   { id: 'gp1', name: 'Grand Prix 1', wet: false, goldTime: GOLD_TIME },
   { id: 'gp2', name: 'Grand Prix 2 · wet', wet: true, goldTime: WET_GOLD_TIME },
+  { id: 'gp3', name: 'Grand Prix 3 · mixed', wet: false, goldTime: 0, mix: ['wet', 'ice', 'ice', 'dry', 'night', 'ice', 'wet', 'night'], medals: { gold: 8, silver: 7, bronze: 5 } },
 ]
+export const ROAD_LABEL: Record<Road, string> = { dry: 'dry road', wet: 'wet road', night: 'night', ice: 'ice patches' }
 
 export type Medal = 'gold' | 'silver' | 'bronze' | null
 export function medalFor(r: { finished: number; totalTime: number }, gp: GrandPrix = GRAND_PRIXES[0]): Medal {
   if (isSecretGp(gp)) return null // weekly trophies go by place on the week's board, not by time
+  if (gp.medals) return r.finished >= gp.medals.gold ? 'gold' : r.finished >= gp.medals.silver ? 'silver' : r.finished >= gp.medals.bronze ? 'bronze' : null
   if (r.finished === RACE_COUNT) return r.totalTime <= gp.goldTime ? 'gold' : 'silver'
   return r.finished >= BRONZE_FINISHES ? 'bronze' : null
 }
 export const medalRules = (gp: GrandPrix = GRAND_PRIXES[0]) =>
+  gp.medals ? 'Gold: all ' + gp.medals.gold + ' finished · Silver: ' + gp.medals.silver + ' · Bronze: ' + gp.medals.bronze + ' or more. Time only separates cars that finish the same number.' :
   'Gold: all ' + RACE_COUNT + ' in under ' + gp.goldTime + ' s · Silver: all ' + RACE_COUNT + ' · Bronze: ' + BRONZE_FINISHES + ' or more'
 
 // ---------- WHAT TO CHANGE ----------
@@ -213,7 +231,21 @@ export function adviceFor(result: RaceResult, gp: GrandPrix = GRAND_PRIXES[0], p
   const counts = new Map<Cause, number>()
   for (const t of result.tracks) if (t.cause) counts.set(t.cause, (counts.get(t.cause) ?? 0) + 1)
   const top = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]
-  if (!top) return 'Every track finished. Now chase time: try a faster setup, but watch for new crashes. Keep training in Practice can also shave a little off the time.'
+  if (gp.mix && top) {
+    // in the mixed Grand Prix the road is what beats a car, so the advice is about the road it failed on most
+    const lost = new Map<Road, number>()
+    result.tracks.forEach((t, i) => t.time === null && lost.set(gp.mix![i], (lost.get(gp.mix![i]) ?? 0) + 1))
+    const worst = [...lost.entries()].sort((a, b) => b[1] - a[1])[0][0]
+    const fix: Record<Road, string> = {
+      wet: 'Set Road to Wet in the Garage so the car practises on wet tracks.',
+      night: 'Tick Night under Practice tracks, or fit Headlights or Traction control in the skill tree.',
+      ice: 'Tick Ice patches under Practice tracks, or fit Ice studs in the skill tree.',
+      dry: ADVICE[top[0]],
+    }
+    const list = (['wet', 'night', 'ice', 'dry'] as Road[]).filter((r) => lost.has(r)).map((r) => ROAD_LABEL[r])
+    return 'Your car did not finish on: ' + list.join(', ') + '. Start with ' + ROAD_LABEL[worst] + '. ' + fix[worst] + ' Every fix costs something on the other roads, so no one build is best at all four.'
+  }
+  if (!top) return gp.id === 'gp1' ? 'Every track finished on a dry road. The real test is Grand Prix 3: the same tracks on wet roads, at night and on ice. This car will not get far there as it is.' : 'Every track finished. Now chase time: try a faster setup, but watch for new crashes. Keep training in Practice can also shave a little off the time.'
   const again = ' Then press Keep training in Practice to improve this car without starting over.'
   // on a wet road the tyres give up turning power sooner, whatever the track did to the car
   if (gp.wet && !practisedWet) return 'The wet road caught your car: the tyres lose grip at lower speeds. Set Road to Wet in the Garage so training practises on wet tracks.' + again

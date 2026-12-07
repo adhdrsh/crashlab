@@ -351,7 +351,7 @@ export function createLeaderboard({ getCar, getShelf, getGpId, goRace, notify, r
 
   async function refresh() {
     const gp = GRAND_PRIXES[gpIndex]
-    for (const [id, i] of [['onlineDry', 0], ['onlineWet', 1]] as const) {
+    for (const [id, i] of [['onlineDry', 0], ['onlineWet', 1], ['onlineMix', 2]] as const) {
       $(id).classList.toggle('on', gpIndex === i)
       $(id).setAttribute('aria-pressed', String(gpIndex === i))
     }
@@ -402,6 +402,7 @@ export function createLeaderboard({ getCar, getShelf, getGpId, goRace, notify, r
 
   $('onlineDry').addEventListener('click', () => ((gpIndex = 0), refresh()))
   $('onlineWet').addEventListener('click', () => ((gpIndex = 1), refresh()))
+  $('onlineMix').addEventListener('click', () => ((gpIndex = 2), refresh()))
   // Enter the current car on a Grand Prix's board. The server races it and says where it placed.
   async function enter(gpId: string, selected?: CarFile | null) {
     const car = selected === undefined ? getCar() : selected

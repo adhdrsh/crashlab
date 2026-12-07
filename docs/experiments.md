@@ -397,3 +397,22 @@ Tracks finished of 8 per seed, then the mean; dry also shows clean runs and thei
   not learn to use the input in the budget. The engine still accepts it (`notes`), as with intermediate tyres. Things
   to try if revisited: a nearer window than 2 to 5 checkpoints ahead, or two inputs (near and far).
 - Three seeds each, so the means are rough: the spread between seeds is as large as the differences.
+
+## 24 Nov 2026: Grand Prix 3 (mixed roads), does the build decide the result?
+
+`scripts/mixedCheck.ts`. A first-time walkthrough found that an untouched default car won gold in Grand Prix 1 on its first race (148.6 s, and 149.3 s on a second run). Default cars finish Grand Prix 1 in 147 to 151 s and the best tuned car in about 143 s, so no gold line separates them. Grand Prix 3 uses the same eight tracks on other roads. The first mix (two tracks each of dry, wet, night and ice) was too easy: the fully trained default ladder car finished 5 of 8. Each ladder car was then raced on every track under every road, and the mix was set to wet, ice, ice, dry, night, ice, wet, night, each track on a road the dry-road cars mostly failed it on.
+
+| Car | Grand Prix 1 | Grand Prix 3 | Dry (1) | Wet (2) | Night (2) | Ice (3) |
+|---|---|---|---|---|---|---|
+| Ladder cars built for dry roads (9 of 10) | 0/8 to 8/8 | 0 to 2 of 8 | 0 to 1 | 0 | 0 to 1 | 0 |
+| Clean Lap (default, 35% of the budget, slow) | 8/8, 175 s | 6 of 8 | 1 | 2 | 2 | 1 |
+| Default, wet practice, seed 1 | 8/8, 159 s | 4 of 8 | 1 | 2 | 1 | 0 |
+| Default, wet + night + ice practice, no parts, seed 1 | 4/8 | 2 of 8 | 1 | 0 | 0 | 1 |
+| Wet + night + ice practice, Headlights and Ice studs, seed 1 | 8/8, 157 s | 8 of 8 | 1 | 2 | 2 | 3 |
+| Wet + ice practice, Traction control and Ice studs, seed 1 | 8/8, 167 s | 8 of 8 | 1 | 2 | 2 | 3 |
+
+- **The build decides it by whole tracks:** 1 of 8 for a default car, 4 with wet practice, 8 with the right practice and parts. That is the spread Grand Prix 1 does not have.
+- **There is a cost:** both cars that finished all 8 were 8 and 18 s off the dry gold time in Grand Prix 1, so one car does not win gold in both.
+- **Practising on every road without the parts made the car worse** (2 of 8, and only 4 of 8 on dry roads).
+- **Limits:** one training per build, so luck is not measured. Two different builds won gold at the first try, so gold may be too easy once the answer is known; their Grand Prix 3 times were not recorded. A slow, under-trained car finishing 6 of 8 suggests slowness alone goes a long way. The mix was chosen against five cars and may flatter them.
+- **Decision:** ship it with medals by tracks finished (gold 8, silver 7, bronze 5), shown once Grand Prix 1 has been finished. Revisit gold once more seeds and real players have raced it.

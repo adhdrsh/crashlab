@@ -521,7 +521,9 @@ select, .actions > input, #shareLink, #resultLink, #dareLink {
 
 /* ---------- dry or wet: two big cards, not a small button ---------- */
 .roads { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 2px; }
-.roads:has(#gp2:not([hidden])) { grid-template-columns: 1fr 1fr 1fr; }
+#gpRoads:has(#gp2:not([hidden])) { grid-template-columns: 1fr 1fr 1fr; }
+#gpRoads:has(#gp2:not([hidden])):has(#gpPast:not([hidden])) { grid-template-columns: 1fr 1fr; }
+@media (max-width: 520px) { #gpRoads:has(#gp2:not([hidden])) { grid-template-columns: 1fr; } }
 .road { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 10px; align-items: center; text-align: left; padding: 10px 12px; border-radius: 5px; border: 2px solid var(--line-2); background: var(--panel-2); color: var(--muted); cursor: pointer; }
 .road i { grid-row: 1 / 3; font-style: normal; font-size: 26px; line-height: 1; display: grid; }
 .road b { font: 800 14px/1.1 var(--head); text-transform: uppercase; }
@@ -734,7 +736,7 @@ body.full .layout { grid-template-columns: minmax(0, 760px); justify-content: ce
 /* a Daily or Weekly section has no race screen until a finished day or week is opened */
 #race[data-view='daily']:not([data-open]) > #gpPanel, #race[data-view='daily']:not([data-open]) > #timingPanel,
 #race[data-view='weekly']:not([data-open]) > #gpPanel, #race[data-view='weekly']:not([data-open]) > #timingPanel { display: none !important; }
-#race[data-view='daily'] #gp0, #race[data-view='daily'] #gp1, #race[data-view='weekly'] #gp0, #race[data-view='weekly'] #gp1 { display: none; }
+#race[data-view='daily'] #gp0, #race[data-view='daily'] #gp1, #race[data-view='daily'] #gp2, #race[data-view='weekly'] #gp0, #race[data-view='weekly'] #gp1, #race[data-view='weekly'] #gp2 { display: none; }
 #race[data-view='daily'] .roads, #race[data-view='weekly'] .roads { grid-template-columns: 1fr; }
 #race[data-view='hub'] > #raceBar { display: none !important; }
 #race:not([data-view='gp']) > #ladderPanel { display: none !important; }
@@ -988,3 +990,5 @@ body:not([data-tab='race']) .gantry { display: none; }
 .tab .narrow { display: none; } /* the short tab name is for the phone's bottom bar */
 /* the page behind an open dialog stays where it is */
 html:has(dialog[open]) { overflow: hidden; }
+
+.roads.slim { grid-template-columns: repeat(3, 1fr); } /* dry, wet and mixed boards */

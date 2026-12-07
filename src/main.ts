@@ -366,7 +366,7 @@ document.querySelector('#app')!.innerHTML = `
       </div>
       <div class="panel" id="gpPanel" data-fixed>
         <h2><span id="gpTitle">Grand Prix 1</span><span class="aside" id="gpAside">8 secret tracks</span></h2>
-        <div class="roads" id="gpRoads" role="group" aria-label="Which Grand Prix to race"><button type="button" class="road" id="gp0" aria-pressed="true"><i aria-hidden="true">${icon('sun')}</i><b>Dry road</b><small>Grand Prix 1</small></button><button type="button" class="road wetroad" id="gp1" aria-pressed="false"><i aria-hidden="true">${icon('rain')}</i><b>Wet road</b><small>Grand Prix 2</small></button><button type="button" class="road" id="gp2" aria-pressed="false" hidden>Past week</button></div>
+        <div class="roads" id="gpRoads" role="group" aria-label="Which Grand Prix to race"><button type="button" class="road" id="gp0" aria-pressed="true"><i aria-hidden="true">${icon('sun')}</i><b>Dry road</b><small>Grand Prix 1</small></button><button type="button" class="road wetroad" id="gp1" aria-pressed="false"><i aria-hidden="true">${icon('rain')}</i><b>Wet road</b><small>Grand Prix 2</small></button><button type="button" class="road" id="gp2" aria-pressed="false"><i aria-hidden="true">${icon('snow')}</i><b>Mixed roads</b><small>Grand Prix 3 · the hard one</small></button><button type="button" class="road" id="gpPast" aria-pressed="false" hidden>Past week</button></div>
         <div class="actions">
           <button class="btn primary wide" id="raceGo">Race your car</button>
           <button class="btn" id="raceSpeed">Speed 4×</button>
@@ -377,7 +377,7 @@ document.querySelector('#app')!.innerHTML = `
         <p class="msg" id="raceMsg"></p>
         <details class="more">
           <summary>Rules and medals</summary>
-          <p class="tip">Your car drives 8 tracks it has never seen, once each. Most tracks finished wins, then the lowest total time. Grand Prix 2 is the same tracks on a wet road.</p>
+          <p class="tip">Your car drives 8 tracks it has never seen, once each. Most tracks finished wins, then the lowest total time. Grand Prix 2 is the same tracks on a wet road. Grand Prix 3 mixes dry, wet, night and ice.</p>
           <p class="tip" id="medalRules"></p>
         </details>
       </div>
@@ -413,7 +413,7 @@ document.querySelector('#app')!.innerHTML = `
       </div>
       <div class="panel" id="boardOnline" hidden>
         <h2>Leaderboard</h2>
-        <div class="roads slim" role="group" aria-label="Which leaderboard"><button type="button" class="road on" id="onlineDry" aria-pressed="true"><i aria-hidden="true">${icon('sun')}</i><b>Dry road</b></button><button type="button" class="road wetroad" id="onlineWet" aria-pressed="false"><i aria-hidden="true">${icon('rain')}</i><b>Wet road</b></button></div>
+        <div class="roads slim" role="group" aria-label="Which leaderboard"><button type="button" class="road on" id="onlineDry" aria-pressed="true"><i aria-hidden="true">${icon('sun')}</i><b>Dry road</b></button><button type="button" class="road wetroad" id="onlineWet" aria-pressed="false"><i aria-hidden="true">${icon('rain')}</i><b>Wet road</b></button><button type="button" class="road" id="onlineMix" aria-pressed="false"><i aria-hidden="true">${icon('snow')}</i><b>Mixed</b></button></div>
         <ol class="rank" id="onlineRows"></ol>
         <p class="tip" id="onlineEmpty" hidden>First place is open: the first car entered takes it.</p>
         <p class="tip" style="margin-top:4px">The game trains every entered setup itself, one run each, so only your setup counts. Entries appear within about 30 minutes.</p>
@@ -1516,9 +1516,13 @@ const flagSet = (key: string) => {
 }
 const skillsOpen = () => hasRaced() || pointsUsed(b.parts) > 0 || !!(car && pointsUsed(car.build.parts)) || flagSet(SHOW_ALL)
 const racesOpen = () => flagSet(SHOW_ALL) || gpMedals().some((m) => m !== null) || counts().races >= 5
-let openSeen = { skills: skillsOpen(), races: racesOpen() }
+// Grand Prix 3, the hard one, shows once a car has finished every track of Grand Prix 1 (gold or silver there), or raced it before
+const hardOpen = () => flagSet(SHOW_ALL) || gpMedals()[0] === 'gold' || gpMedals()[0] === 'silver' || loadBest(GRAND_PRIXES[2]) !== null
+let openSeen = { skills: skillsOpen(), races: racesOpen(), hard: hardOpen() }
 function renderUnlocks() {
-  const now = { skills: skillsOpen(), races: racesOpen() }
+  const now = { skills: skillsOpen(), races: racesOpen(), hard: hardOpen() }
+  $('gp2').hidden = !now.hard
+  if (now.hard && !openSeen.hard) showNotice('Grand Prix 3 is open: the same tracks on wet, night and ice roads. It is the hard one.')
   $('tab-skills').hidden = !now.skills
   // the numbered tabs count the steps that are showing
   let n = 0
@@ -1541,7 +1545,7 @@ $('hubShowAll').addEventListener('click', () => {
   } catch {
     /* storage blocked: they show for this visit only */
   }
-  openSeen = { skills: true, races: true } // asked for, so no notice
+  openSeen = { skills: true, races: true, hard: true } // asked for, so no notice
   renderUnlocks()
   if (!flagSet(SHOW_ALL)) {
     $('raceHub').removeAttribute('data-early')

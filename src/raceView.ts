@@ -5,7 +5,7 @@ import { genomeToBrain } from './genome'
 import { CHECKPOINTS, createCar, drive, type Brain, type Car } from './sim'
 import { brainShape, specOf, type CarSpec } from './setup'
 import {
-  BRONZE_FINISHES, CAUSE_LABEL, GRAND_PRIXES, RACE_COUNT, dayOf, isSecretGp, adviceFor, better, finishLap, gpTrack, lapIsOver, medalFor, medalRules, raceCar, summarise, versus,
+  BRONZE_FINISHES, CAUSE_LABEL, GRAND_PRIXES, RACE_COUNT, ROAD_LABEL, dayOf, isSecretGp, adviceFor, better, finishLap, gpTrack, lapIsOver, medalFor, medalRules, raceCar, summarise, versus,
   type GrandPrix, type Medal, type RaceResult, type TrackResult,
 } from './race'
 import { hasRaced, logEvent, recordChallenge } from './playLog'
@@ -95,6 +95,8 @@ function loadGpIndex(): number {
 // The big word on a result with no medal: weekly races have none (their trophies go by place on the week's board)
 const headline = (s: RaceResult, gp: GrandPrix) => (isSecretGp(gp) ? s.finished + ' OF ' + RACE_COUNT : 'NO MEDAL')
 
+// The button for choice i of the Grand Prix: one for each fixed Grand Prix, then the opened past week or day
+const gpButton = (i: number) => document.getElementById(i < GRAND_PRIXES.length ? 'gp' + i : 'gpPast') as HTMLButtonElement
 const time = (s: number | null) => (s === null ? '--.--' : s.toFixed(2))
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 
@@ -168,11 +170,11 @@ export function createRaceView(d: RaceDeps) {
           : 'These were a past day\'s tracks. Race them as often as you like.'
         : 'These were last week\'s secret tracks. They are open now: race them as often as you like. This week\'s are still secret.'
       : medalRules(gp())
-    $('gp2').hidden = !pastWeek
-    if (pastWeek) $('gp2').innerHTML = pastWeek.day !== undefined ? '<i aria-hidden="true">' + icon('zap') + '</i><b></b><small>' + (pastWeek.day === dayOf(Date.now()) ? 'Today · open to all' : 'Past day · open now') + '</small>' : '<i aria-hidden="true">📅</i><b></b><small>Past week · open now</small>'
-    if (pastWeek) $('gp2').querySelector('b')!.textContent = pastWeek.name
+    $('gpPast').hidden = !pastWeek
+    if (pastWeek) $('gpPast').innerHTML = pastWeek.day !== undefined ? '<i aria-hidden="true">' + icon('zap') + '</i><b></b><small>' + (pastWeek.day === dayOf(Date.now()) ? 'Today · open to all' : 'Past day · open now') + '</small>' : '<i aria-hidden="true">📅</i><b></b><small>Past week · open now</small>'
+    if (pastWeek) $('gpPast').querySelector('b')!.textContent = pastWeek.name
     choices().forEach((_, i) => {
-      const b = $('gp' + i)
+      const b = gpButton(i)
       b.classList.toggle('on', i === gpIndex)
       b.setAttribute('aria-pressed', String(i === gpIndex))
     })
@@ -378,7 +380,7 @@ export function createRaceView(d: RaceDeps) {
     // with no car of your own, the starter car can be raced, or a friend's challenge car watched, straight away
     go.textContent = loan ? (lentOver() ? 'Build your own car →' : 'Race a starter car') : !car && rival ? 'Watch ' + rival.name + ' race' : live?.summary ? 'Race again' : 'Race your car'
     $<HTMLButtonElement>('raceSkip').disabled = !racing
-    choices().forEach((_, i) => ($<HTMLButtonElement>('gp' + i).disabled = racing)) // the Grand Prix cannot change mid-race
+    choices().forEach((_, i) => (gpButton(i).disabled = racing)) // the Grand Prix cannot change mid-race
     $('raceSpeed').textContent = 'Speed ' + speed + '×'
     $('raceSound').textContent = sound.soundOn() ? 'Sound on' : 'Sound off'
     $('raceSound').setAttribute('aria-pressed', String(sound.soundOn()))
@@ -407,7 +409,8 @@ export function createRaceView(d: RaceDeps) {
         if (r) {
           mark.className = 'st ' + (r.time !== null ? 'ok' : 'bad')
           mark.innerHTML = icon(r.time !== null ? 'check' : 'x')
-          text.textContent = r.time !== null ? time(r.time) + ' s' : CAUSE_LABEL[r.cause!] + ' · ' + Math.round(r.progress * 100) + '%'
+          const on = live?.gp.mix ? ROAD_LABEL[live.gp.mix[i]] + ' · ' : ''
+          text.textContent = on + (r.time !== null ? time(r.time) + ' s' : CAUSE_LABEL[r.cause!] + ' · ' + Math.round(r.progress * 100) + '%')
         } else if (racing && i === live!.index) {
           li.className = 'now'
           mark.className = 'st'
@@ -416,7 +419,7 @@ export function createRaceView(d: RaceDeps) {
         } else {
           mark.className = 'st'
           mark.textContent = '·'
-          text.textContent = '—'
+          text.textContent = gp().mix && !live ? ROAD_LABEL[gp().mix![i]] : '—'
         }
         li.append(n, mark, text)
         return li
@@ -453,6 +456,10 @@ export function createRaceView(d: RaceDeps) {
       $('resultGap').textContent =
         watched || isSecretGp(live!.gp)
           ? ''
+          : live!.gp.medals
+            ? medal === 'gold'
+              ? 'Gold medal: every road finished.'
+              : 'Finish ' + tracks((medal === 'silver' ? live!.gp.medals.gold : medal === 'bronze' ? live!.gp.medals.silver : live!.gp.medals.bronze) - s.finished) + ' for ' + (medal === 'silver' ? 'gold' : medal === 'bronze' ? 'silver' : 'bronze') + '.'
           : medal === 'gold'
             ? 'Gold medal, ' + Math.max(0, live!.gp.goldTime - s.totalTime).toFixed(1) + ' s ahead.'
             : medal === 'silver'
@@ -565,7 +572,7 @@ export function createRaceView(d: RaceDeps) {
     }
     if (!r) {
       hudText(gp().name.toUpperCase(), W / 2, H / 2 - 20, 56, COL.text, 'center')
-      hudText(gp().day !== undefined ? RACE_COUNT + ' OPEN TRACKS · RACE THEM AS OFTEN AS YOU LIKE' : RACE_COUNT + ' TRACKS YOUR CAR HAS NEVER SEEN', W / 2, H / 2 + 14, 18, COL.muted, 'center')
+      hudText(gp().day !== undefined ? RACE_COUNT + ' OPEN TRACKS · RACE THEM AS OFTEN AS YOU LIKE' : gp().mix ? 'THE SAME TRACKS ON WET, NIGHT AND ICE ROADS' : RACE_COUNT + ' TRACKS YOUR CAR HAS NEVER SEEN', W / 2, H / 2 + 14, 18, COL.muted, 'center')
       hudText(d.getCar() ? 'PRESS RACE YOUR CAR' : loanNow() ? 'PRESS RACE A STARTER CAR' : 'TRAIN A CAR IN PRACTICE FIRST', W / 2, H / 2 + 50, 16, COL.accent, 'center')
       d.setStrip([['Tracks', String(RACE_COUNT)], ['Finished', '–'], ['Total time', '–'], ['Personal best', best ? best.finished + '/' + RACE_COUNT : '–']])
       return
@@ -602,7 +609,7 @@ export function createRaceView(d: RaceDeps) {
       else if (r.opp && !r.watching) hudText(versus(r.summary, rivalResult(r.opp, r.gp), r.opp.car.name).toUpperCase(), W / 2, H / 2 + 86, 18, COL.text, 'center')
     } else {
       hudText('TRACK ' + (r.index + 1) + ' / ' + r.count, 16, 42, 34)
-      const road = [r.gp.wet ? 'WET ROAD' : '', r.gp.night ? 'NIGHT' : '', r.gp.ice ? 'ICE PATCHES' : ''].filter(Boolean).join(' · ')
+      const road = r.gp.mix ? ROAD_LABEL[r.gp.mix[r.index]].toUpperCase() : [r.gp.wet ? 'WET ROAD' : '', r.gp.night ? 'NIGHT' : '', r.gp.ice ? 'ICE PATCHES' : ''].filter(Boolean).join(' · ')
       if (road) hudText(road, W - 16, 42, 24, COL.tele, 'right')
       hudText(time(result?.time ?? lap.steps / 60), 16, 74, 30, result ? (result.time !== null ? COL.good : COL.bad) : COL.text)
       if (result) hudText(result.time !== null ? 'FINISHED' : CAUSE_LABEL[result.cause!].toUpperCase(), W / 2, 60, 30, result.time !== null ? COL.good : COL.bad, 'center')
@@ -633,7 +640,7 @@ export function createRaceView(d: RaceDeps) {
     return '<span class="' + (d > 0 ? 'behind' : 'ahead') + '">' + gap + '<small> s ' + (d > 0 ? 'behind' : 'ahead') + '</small></span>'
   }
 
-  ;[...GRAND_PRIXES, null].forEach((_, i) => $('gp' + i).addEventListener('click', () => selectGp(i)))
+  ;[...GRAND_PRIXES, null].forEach((_, i) => gpButton(i).addEventListener('click', () => selectGp(i)))
   renderGp()
   $('raceGo').addEventListener('click', start)
   $('resultGarage').addEventListener('click', () => d.goTo('garage'))
